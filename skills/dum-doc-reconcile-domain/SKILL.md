@@ -1,6 +1,6 @@
 ---
 name: dum-doc-reconcile-domain
-description: Use when 建立/维护 docs/domain-tech-design 与 docs/domain-product-design 下按领域模块的"现状真相"权威文档——从带日期的历史方案合成首份(Bootstrap)，或按鲜度检查器标记做增量校对(Incremental)，兼做 *-newest 旧目录的一次性迁移。Triggers - "建领域模块现状文档"、"生成领域权威文档"、"合成现状权威文档"、"reconcile domain"、"更新模块现状文档"、"把 dated 方案收口成现状"。边界：本技能只动 domain-*-design 树；architecture/ 与 dated tech-design 的 prose 漂移用 dum-doc-reconcile。
+description: Use when 建立/维护 docs/domain-tech-design 与 docs/domain-product-design 下按领域模块的"现状真相"权威文档——从带日期的历史方案合成首份(Bootstrap)，或按鲜度检查器标记做增量校对(Incremental)，兼做 *-newest 旧目录的一次性迁移。Triggers - "建领域模块现状文档"、"生成领域权威文档"、"合成现状权威文档"、"reconcile domain"、"更新模块现状文档"、"把 dated 方案收口成现状"。边界：正文只动 domain-*-design 树，另维护项目执行记录 docs/domain-reconcile-state.yaml；architecture/ 与 dated tech-design 的 prose 漂移用 dum-doc-reconcile。
 ---
 
 # Dum Doc Reconcile Domain
@@ -24,10 +24,34 @@ description: Use when 建立/维护 docs/domain-tech-design 与 docs/domain-prod
 ## 核心原则
 
 1. **报告先行**：动正文前先出"合成报告"（Bootstrap）或"漂移报告"（Incremental），停下等用户确认，再动文档。domain 文档是精雕内容，未经确认的重写会抹掉有意的细节。
-2. **只本技能管 `domain-*-design` 树**；不碰 `architecture/`、dated 的 `tech-design/` `product-design/`、`specification/`——这些是 `dum-doc-reconcile` 或人工的地盘。
+2. **正文只修改 `domain-*-design` 树**；另维护项目级执行记录 `docs/domain-reconcile-state.yaml`。不碰 `architecture/`、dated 的 `tech-design/` `product-design/`、`specification/`——这些是 `dum-doc-reconcile` 或人工的地盘。
 3. **修改记录表 + frontmatter 鲜度头一次同步更新**：正文改了、修改记录表追加了、frontmatter 的 `last-reconciled`/`reconciled-through`/`supersedes` 也必须同步，三者不能只改一处。
 4. **内容合成归本技能，状态标记归 `check_module_freshness.py`**：不要手写 README 的鲜度总览表——那是脚本的活；本技能只负责把脚本判 🟡 的文档改到能重新判 🟢。
 5. **代码溯源、宁瘦勿假**：domain 文档要写厚（对齐两份规范的完整章节），但架构图/时序图/接口签名/数据字段/流程必须从真实代码或 dated 溯源、注明 `文件:符号`；写不实处标"未核实"，**绝不为了充实而虚构机制/字段/API，更不能谎称"据代码核实"**。宁可某节薄而真，不可厚而假。
+
+## 执行记录 · 开始读取，完成更新
+
+在**目标项目**维护 `docs/domain-reconcile-state.yaml`，记录本技能最近一次完成的执行时间和简要领域文档修改；它属于本技能的交付，不依赖 `dum-session-summary`，不另生成会话总结。
+
+**执行前**先读取已有文件，用上次时间、处理范围及续补说明定位增量。用户明确指定时间范围时以用户要求为准；否则历史方案与修改记录从上次执行日期起（含当天）检查，并用 Git 变更识别旧文件的新修改。源码仍按各文档自己的 `reconciled-through` 与 `source.paths` 比对；全局时间不能覆盖尚未补齐的旧基线；未复核领域的历史材料也需从其自身上次核对日期回溯。文件不存在时按用户指定范围或文档基线开始，不推测上次执行时间。
+
+**完成后**首次创建或更新同一文件，保留既有额外字段。采用以下字段，已有记录按此结构兼容更新：
+
+| 字段 | 内容 |
+|---|---|
+| `skill` | 固定 `dum-doc-reconcile-domain` |
+| `last_executed_at` | 本次实际完成时间，ISO 8601，含 UTC 偏移；不得在开始或仅产出报告时提前推进 |
+| `timezone` | 执行采用的时区，如 `Asia/Shanghai`；使用项目或用户约定 |
+| `scope` | 本次实际处理的领域目录或文件路径列表；局部完成只登记该范围 |
+| `last_execution.review_window` | 本次审查日期的 `from` / `through`；未按时间窗口执行时可省略 |
+| `last_execution.reviewed_source_ref` | 实际核对的提交基线；多基线时列明映射，不用登记时 HEAD 冒充 |
+| `last_execution.changes` | 简要列表：按领域说明新增/修订/迁移了什么；数量仅写核实过的统计 |
+| `last_execution.validation` | 本次实际验证结果及必要限制 |
+| `last_execution.continuation` | 未覆盖范围、未完成批次和下次续补注意事项；无遗留时如实说明 |
+
+记录只覆盖实际完成的工作。分批执行可在每批完成并验证后更新；后续批次中断时保留上次完成记录，并在续补说明中标注剩余范围。只出报告、等待确认或执行失败时不更新完成时间；仅修改技能自身也不算执行了一次领域校对。完成核对而无需改正文时仍可登记，`changes` 写明核对范围及“无需修改”。
+
+执行时间用于发现材料，各文档 frontmatter 用于确定源码核对覆盖。不要因更新全局记录而批量提升未复核文档的日期或基线。写入后解析 YAML，确认时间含时区、修改摘要与本次实际处理范围一致。
 
 ## 前置 · 安装检查
 
@@ -62,7 +86,7 @@ description: Use when 建立/维护 docs/domain-tech-design 与 docs/domain-prod
 - frontmatter 鲜度头（见下方模板）
 - `supersedes` 列出本次合成收口的全部 dated 快照路径
 
-**流程**：读全量 dated（按时间顺序，越新越权威）+ 现状代码，识别"当前生效的结论"与"已被后续方案推翻/取代的结论"，只把**当前生效**的部分写进 domain 正文；被推翻的历史决策留在 dated 树里，不搬进 domain 树（domain 树是现状真相，不是决策合集）。产出前先出合成报告，停下等确认，确认后再落盘并执行"四步收尾"。
+**流程**：读全量 dated（按时间顺序，越新越权威）+ 现状代码，识别"当前生效的结论"与"已被后续方案推翻/取代的结论"，只把**当前生效**的部分写进 domain 正文；被推翻的历史决策留在 dated 树里，不搬进 domain 树（domain 树是现状真相，不是决策合集）。产出前先出合成报告，停下等确认，确认后再落盘并执行"五步收尾"。
 
 ## 模式 B · Incremental（增量校对）
 
@@ -74,9 +98,9 @@ description: Use when 建立/维护 docs/domain-tech-design 与 docs/domain-prod
 - 晚于该文档 `last-reconciled` 的新 dated 快照（`docs/tech-design/<模块>/` 或 `docs/product-design/<模块>/` 下日期晚于 `last-reconciled` 的文件）
 - 该时间范围内相关的 `docs/modify_history/` 记录
 
-**原则**：只把**增量**（上次校对后新增的事实）吸收进正文，**不整篇重写**——已核实无变化的段落原样保留。产出漂移报告（复用 `dum-doc-reconcile` 的报告手法：逐条列"文档现述 vs 当前事实"），停下等确认，确认后再改并执行"四步收尾"。
+**原则**：只把**增量**（上次校对后新增的事实）吸收进正文，**不整篇重写**——已核实无变化的段落原样保留。产出漂移报告（复用 `dum-doc-reconcile` 的报告手法：逐条列"文档现述 vs 当前事实"），停下等确认，确认后再改并执行"五步收尾"。
 
-## 四步收尾
+## 五步收尾
 
 两模式共用，产出/改动经用户确认后执行：
 
@@ -84,6 +108,7 @@ description: Use when 建立/维护 docs/domain-tech-design 与 docs/domain-prod
 2. **修改记录表追加一行**：版本号在原有基础上 +1（首次为 `v1.0`）、日期取今天、修改者取 `whoami`/`$USER`、修改点用一句话概括本次改了什么。
 3. **同步 frontmatter**：`last-reconciled` 设为今天、`reconciled-through` 设为本次校对时的 git HEAD short hash、`supersedes` 追加本次新吸收的 dated 快照路径（Bootstrap 是首次写入全量，Incremental 是追加增量）。
 4. **跑鲜度检查器**：`python3 scripts/check_module_freshness.py --module <模块>`，确认该文档在对应 README 的鲜度总览表里转为 🟢。检查器会自动回写 README，不要手改 README 的鲜度表。
+5. **更新执行记录**：按“执行记录”节更新目标项目 `docs/domain-reconcile-state.yaml`，写入本次完成时间、实际范围、简要修改、核对基线、验证和续补说明，并校验 YAML。
 
 ## frontmatter 鲜度头模板
 
@@ -111,7 +136,7 @@ related: [architecture/mail-sync-worker.md, domain-product-design/邮箱/邮箱-
 - `module` / `submodule`：对应 `domain-*-design/[模块]/[模块]-[子模块].md` 的路径分段。
 - `type`：`tech-design`（方案）或 `product-design`（需求），决定用哪种正文骨架。
 - `status`：固定 `authoritative-current`，标记这是现状权威文档（区别于 dated 的归档文档）。
-- `last-reconciled` / `reconciled-through`：鲜度检查器唯一依据，每次四步收尾第 3 步必须同步。
+- `last-reconciled` / `reconciled-through`：鲜度检查器唯一依据，每次五步收尾第 3 步必须同步。
 - `covers`：本文档覆盖的主题/机制点列表，供人快速判断"这份文档答不答得了我的问题"。
 - `source.paths`：鲜度检测的比对源——这些路径有新提交，检查器就判 🟡；`source.services` 仅供人阅读定位归属服务，不参与判定。
 - `supersedes`：本文档收口的历史 dated 快照，Bootstrap 首次写入全量，Incremental 追加新收口的。
@@ -129,7 +154,7 @@ related: [architecture/mail-sync-worker.md, domain-product-design/邮箱/邮箱-
 | v1.1 | 2026-07-20 | dum | reconcile：补入队头阻塞治理 |
 ```
 
-规则：每次 reconcile（Incremental）或 Bootstrap 首建 → 追加一行（版本递增、日期、修改者取本机登录用户名 `whoami`/`$USER`、一句修改点），同时同步 frontmatter 的 `last-reconciled` / `reconciled-through`（四步收尾第 2、3 步）。
+规则：每次 reconcile（Incremental）或 Bootstrap 首建 → 追加一行（版本递增、日期、修改者取本机登录用户名 `whoami`/`$USER`、一句修改点），同时同步 frontmatter 的 `last-reconciled` / `reconciled-through`（五步收尾第 2、3 步）。
 
 ## 正文骨架
 
@@ -209,7 +234,7 @@ related: [architecture/mail-sync-worker.md, domain-product-design/邮箱/邮箱-
 
 - 未出报告就改正文 → 停，先出合成/漂移报告等确认。
 - 检测到项目里还有 `*-newest` 旧目录却直接在 domain 树建/改文档 → 停，先走模式 M 迁移。
-- 动了 `domain-*-design` 之外的目录（`architecture/`、dated 的 `tech-design/`/`product-design/`、`specification/`）→ 撤销，改用 `dum-doc-reconcile` 或人工处理。
+- 除项目执行记录 `docs/domain-reconcile-state.yaml` 外，动了 `domain-*-design` 之外的目录（`architecture/`、dated 的 `tech-design/`/`product-design/`、`specification/`）→ 撤销，改用 `dum-doc-reconcile` 或人工处理。
 - 手写 README 鲜度表（应由 `check_module_freshness.py` 生成）→ 撤销，改跑脚本回写。
 - Incremental 模式整篇重写正文（而非只吸收增量）→ 撤销，改成只改被新事实影响的段落。
 - Bootstrap 把已被后续方案推翻的历史结论也写进 domain 正文 → 撤销，只保留当前生效的结论，推翻的部分留在 dated 树。
@@ -225,7 +250,8 @@ related: [architecture/mail-sync-worker.md, domain-product-design/邮箱/邮箱-
 - ✅ 合成/漂移报告已交并获用户确认（报告先行）。
 - ✅ 正文、修改记录表、frontmatter（`last-reconciled`/`reconciled-through`/`supersedes`）三处已同步更新。
 - ✅ `python3 scripts/check_module_freshness.py --module <模块>` 已跑过，且该模块对应文档在 README 鲜度总览表里转为 🟢。
-- ✅ 未触碰 `domain-*-design` 之外的目录；README 鲜度表未被手写，全部由脚本回写。
+- ✅ 除 `docs/domain-reconcile-state.yaml` 外未触碰领域树之外的文档；README 鲜度表未被手写，全部由脚本回写。
+- ✅ 项目执行记录已更新完成时间、实际范围、简要修改和续补信息，YAML 可解析；未覆盖文档保持各自旧基线。
 - ✅ 项目里已无 `*-newest` 旧目录残留（有则模式 M 已完成并独立提交）。
 - ✅ 逐节实写、无一句话占位：方案文档第 2/3/5 节有真实**架构图·时序图·接口数据**（代码溯源、注明 `文件:符号`）；需求文档第 4 节先有**角色定义**（按操作者定义，单人功能只 1 个角色，多人协作才多角色，未把同一人的不同任务误拆为多角色）、再是**分场景的体验流程故事**（环节/界面/动作）；全文无虚构、无"据代码核实"的不实断言。
 - ✅ 排版工整可读：难点走「问题→方案→取舍」分段；参数/阈值/枚举/错误码/接口/字段均以表格呈现；代码锚点收段末不散落句中；考证类元注记不内联（归 决策追溯「与旧文档差异」小表或 §6 遗留）。

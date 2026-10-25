@@ -14,7 +14,7 @@ dated 方案（`docs/tech-design/` `docs/product-design/`）是一次次决策�
 | A · Bootstrap | 模块在 domain 树下没文档 | 读全量 dated + 深读现状代码，合成 v1.0（只写当前生效的结论） |
 | B · Incremental | 鲜度脚本判 🟡 | `git diff` 取证 + 新 dated 快照 + modify_history，只吸收增量不整篇重写 |
 
-**记账体系**：frontmatter 鲜度头（`last-reconciled`/`reconciled-through`/`source.paths` 三件套）+ 修改记录表 + 四步收尾（改正文→追记录→同步 frontmatter→跑脚本转 🟢）。
+**记账体系**：frontmatter 鲜度头（`last-reconciled`/`reconciled-through`/`source.paths` 三件套）+ 修改记录表 + 五步收尾（改正文→追记录→同步 frontmatter→跑脚本转 🟢→更新执行记录）。
 
 **打包脚本**（[`scripts/`](scripts/)，首次使用复制到目标项目 `scripts/`）：
 
@@ -36,6 +36,7 @@ dated 方案（`docs/tech-design/` `docs/product-design/`）是一次次决策�
 | 合成/漂移报告 | 动笔前在对话里给用户审（报告先行硬 gate） |
 | domain 权威文档 | 骨架对齐《技术方案文档规范》/《产品文档规范》，架构图/时序图/接口数据全部代码溯源 |
 | 鲜度记账 | frontmatter + 修改记录表 + 脚本回写的 README 鲜度总览表 |
+| 技能执行记录 | 项目 `docs/domain-reconcile-state.yaml`：执行时间、实际范围、简要修改、基线、验证与续补说明；下次先读 |
 
 ## 跟其它技能怎么衔接
 
